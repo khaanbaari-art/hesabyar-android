@@ -136,7 +136,7 @@ private fun HesabyarRoot(dao: HesabyarDao) {
                             item{Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){Button(onClick={page="people"},modifier=Modifier.weight(1f)){Text("اشخاص")};OutlinedButton(onClick={txType="EXPENSE";dialog="transaction"},modifier=Modifier.weight(1f)){Text("ثبت هزینه")}}}
                             item{Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedButton(onClick={page="products"},modifier=Modifier.weight(1f)){Text("کالا و موجودی")};OutlinedButton(onClick={page="reports"},modifier=Modifier.weight(1f)){Text("گزارش مالی")}}}
                             item{Text("آخرین تراکنش‌ها",style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)}
-                            items(tx.take(5),key={it.id}){t->TxCard(t,people.firstOrNull{p->p.id==t.personId},tx){share(context,t,people.firstOrNull{p->p.id==t.personId})}}
+                            items(tx.take(5),key={it.id}){t->TxCard(t,people.firstOrNull{p->p.id==t.personId},tx){share(context,t,people.firstOrNull{p->p.id==t.personId},tx)}}
                         }
                     }
                     page=="people"&&selected==null -> Column(Modifier.fillMaxSize().padding(pad).padding(16.dp)){
@@ -153,7 +153,7 @@ private fun HesabyarRoot(dao: HesabyarDao) {
                             Card(Modifier.fillMaxWidth().padding(vertical=10.dp),colors=CardDefaults.cardColors(containerColor=emerald)){Column(Modifier.padding(18.dp)){Text("مانده حساب",color=Color.White);Text(cash(balance(tx,p.id)),style=MaterialTheme.typography.headlineMedium,color=Color.White,fontWeight=FontWeight.Bold)}}
                             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){Button(onClick={txType="DEBT_GIVEN";dialog="transaction"},modifier=Modifier.weight(1f)){Text("ثبت طلب")};OutlinedButton(onClick={txType="PAYMENT_RECEIVED";dialog="transaction"},modifier=Modifier.weight(1f)){Text("دریافت پرداخت")}}
                             Text("تاریخچه حساب",style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=12.dp))
-                            LazyColumn{items(tx.filter{it.personId==p.id}.sortedByDescending{it.createdAt},key={it.id}){t->TxCard(t,p,tx){share(context,t,p)}}}
+                            LazyColumn{items(tx.filter{it.personId==p.id}.sortedByDescending{it.createdAt},key={it.id}){t->TxCard(t,p,tx){share(context,t,p,tx)}}}
                         }
                     }
                     page=="ledger" -> Column(Modifier.fillMaxSize().padding(pad).padding(16.dp)){
@@ -207,8 +207,7 @@ private fun TxCard(t:MoneyTransaction,p:Person?,all:List<MoneyTransaction>,onSha
     val plus=t.type=="DEBT_GIVEN"||t.type=="INCOME"||t.type=="SALE"
     Card(Modifier.fillMaxWidth().padding(vertical=4.dp),shape=RoundedCornerShape(14.dp)){Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(t.title.ifBlank{kind(t.type)},fontWeight=FontWeight.Bold);Text(p?.name?:"حساب عمومی",style=MaterialTheme.typography.bodySmall);Text(dateTime(t.createdAt),style=MaterialTheme.typography.labelSmall);if(t.details.isNotBlank())Text(t.details,style=MaterialTheme.typography.bodySmall)};Column(horizontalAlignment=Alignment.End){Text((if(plus)"+" else "−")+cash(t.amount),fontWeight=FontWeight.Bold,color=if(plus)Color(0xFF087F68) else Color(0xFFB45A48));TextButton(onClick=onShare,contentPadding=PaddingValues(0.dp)){Text("اشتراک")}}}}
 }
-private fun share(context:android.content.Context,t:MoneyTransaction,p:Person?){
-    val text="رسید تراکنش حساب‌یار\nشخص: "+(p?.name?:"عمومی")+"\nنوع: "+kind(t.type)+"\nمبلغ: "+cash(t.amount)+"\nتاریخ و ساعت: "+dateTime(t.createdAt)+"\nتوضیحات: "+t.details+"\n"+(if(p!=null)"مانده حساب: "+cash(balanceForPersonPlaceholder(t,p))+"\n" else "")+"حساب‌یار"
+private fun share(context:android.content.Context,t:MoneyTransaction,p:Person?,all:List<MoneyTransaction>){
+    val text="رسید تراکنش حساب‌یار\nشخص: "+(p?.name?:"عمومی")+"\nنوع: "+kind(t.type)+"\nمبلغ: "+cash(t.amount)+"\nتاریخ و ساعت: "+dateTime(t.createdAt)+"\nتوضیحات: "+t.details+"\n"+(if(p!=null)"مانده حساب: "+cash(balance(all,p.id))+"\n" else "")+"حساب‌یار"
     context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,text),"اشتراک رسید"))
 }
-private fun balanceForPersonPlaceholder(t:MoneyTransaction,p:Person):Long = if(t.type=="DEBT_GIVEN")t.amount else if(t.type=="PAYMENT_RECEIVED")-t.amount else 0L
