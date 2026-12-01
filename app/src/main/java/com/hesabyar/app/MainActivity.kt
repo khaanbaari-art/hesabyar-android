@@ -10,6 +10,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.hesabyar.app.data.*
 import kotlinx.coroutines.launch
@@ -36,7 +39,19 @@ private fun HesabyarRoot(dao: HesabyarDao) {
     var dark by remember { mutableStateOf(false) }
 
     LaunchedEffect(settings) { dark = settings?.darkTheme ?: false }
-    MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
+    val emerald = Color(0xFF087F68)
+    val lightScheme = lightColorScheme(
+        primary = emerald, onPrimary = Color.White, secondary = Color(0xFFB18A3A),
+        background = Color(0xFFF5F8F7), surface = Color.White, onBackground = Color(0xFF19332D),
+        onSurface = Color(0xFF19332D), surfaceVariant = Color(0xFFEDF3F0), outline = Color(0xFFDCE6E1)
+    )
+    val darkScheme = darkColorScheme(
+        primary = Color(0xFF72D7BC), secondary = Color(0xFFE6C477),
+        background = Color(0xFF101B18), surface = Color(0xFF1A2924),
+        onBackground = Color(0xFFE7F1EC), onSurface = Color(0xFFE7F1EC),
+        surfaceVariant = Color(0xFF263832), outline = Color(0xFF3B5149)
+    )
+    MaterialTheme(colorScheme = if (dark) darkScheme else lightScheme) {
         if (settings?.userMode.isNullOrBlank()) {
             Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
                 Text("به حساب‌یار خوش آمدید", style = MaterialTheme.typography.headlineMedium)
@@ -47,8 +62,16 @@ private fun HesabyarRoot(dao: HesabyarDao) {
             }
         } else {
             Scaffold(
-                topBar = { TopAppBar(title = { Text("حساب‌یار") }, actions = { TextButton(onClick = { page = "settings"; selected = null }) { Text("تنظیمات") } }) },
-                floatingActionButton = { if (page == "people" && selected == null) FloatingActionButton(onClick = { showPerson = true }) { Text("+") } },
+                topBar = { TopAppBar(
+                    title = { Text("حساب‌یار", fontWeight = FontWeight.Bold) },
+                    actions = { TextButton(onClick = { page = "settings"; selected = null }) { Text("تنظیمات") } },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+                ) },
+                floatingActionButton = { if (page == "people" && selected == null) ExtendedFloatingActionButton(
+                    onClick = { showPerson = true }, text = { Text("افزودن شخص") },
+                    icon = { Text("+", fontWeight = FontWeight.Bold) },
+                    containerColor = emerald, contentColor = Color.White
+                ) },
                 bottomBar = {
                     NavigationBar {
                         listOf("home" to "خانه", "people" to "افراد", "reports" to "گزارش‌ها").forEach { (key, label) ->
@@ -60,11 +83,35 @@ private fun HesabyarRoot(dao: HesabyarDao) {
                 when {
                     page == "home" -> {
                         val balance = transactions.sumOf { when(it.type) { "DEBT_GIVEN" -> it.amount; "PAYMENT_RECEIVED" -> -it.amount; else -> 0L } }
-                        Column(Modifier.padding(padding).padding(16.dp)) {
-                            Text("داشبورد", style = MaterialTheme.typography.headlineMedium)
-                            Text("طلب باقی‌مانده: $balance ؋")
-                            Text("تعداد افراد: ${people.size}")
-                            Text("تعداد تراکنش‌ها: ${transactions.size}")
+                        Column(
+                            Modifier.fillMaxSize().padding(padding).background(MaterialTheme.colorScheme.background).padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Text("داشبورد", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = emerald)) {
+                                Column(Modifier.padding(22.dp)) {
+                                    Text("مجموع طلب باقی‌مانده", color = Color.White.copy(alpha = 0.85f))
+                                    Spacer(Modifier.height(10.dp))
+                                    Text("$balance ؋", color = Color.White, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                                    Text("وضعیت کلی حساب‌های ثبت‌شده", color = Color.White.copy(alpha = 0.75f))
+                                }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Card(Modifier.weight(1f), shape = RoundedCornerShape(20.dp)) {
+                                    Column(Modifier.padding(16.dp)) {
+                                        Text("افراد", color = MaterialTheme.colorScheme.primary)
+                                        Text("${people.size}", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                                        Text("ثبت‌شده", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                                Card(Modifier.weight(1f), shape = RoundedCornerShape(20.dp)) {
+                                    Column(Modifier.padding(16.dp)) {
+                                        Text("تراکنش‌ها", color = MaterialTheme.colorScheme.primary)
+                                        Text("${transactions.size}", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                                        Text("ثبت‌شده", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
                         }
                     }
                     page == "people" && selected == null -> LazyColumn(Modifier.padding(padding).padding(12.dp)) {
