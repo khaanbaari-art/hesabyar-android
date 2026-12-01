@@ -189,15 +189,108 @@ private fun HesabyarRoot(dao: HesabyarDao) {
         }
     }
     if(notice.isNotBlank())AlertDialog(onDismissRequest={notice=""},title={Text("حساب‌یار")},text={Text(notice)},confirmButton={TextButton(onClick={notice=""}){Text("باشه")}})
-    if(dialog=="person")AlertDialog(onDismissRequest={dialog=""},title={Text("شخص جدید")},text={Column{OutlinedTextField(personName,{personName=it},label={Text("نام")});OutlinedTextField(personPhone,{personPhone=it},label={Text("شماره تماس")})}},confirmButton={TextButton(enabled=personName.isNotBlank(),onClick={scope.launch{dao.addPerson(Person(name=personName.trim(),phone=personPhone.trim()));personName="";personPhone="";dialog=""}.let{ }){Text("ذخیره")}},dismissButton={TextButton(onClick={dialog=""}){Text("لغو")}})
-    if(dialog=="transaction")AlertDialog(onDismissRequest={dialog=""},title={Text("ثبت تراکنش")},text={Column(verticalArrangement=Arrangement.spacedBy(7.dp)){
-        var expanded by remember{mutableStateOf(false)}
-        ExposedDropdownMenuBox(expanded=expanded,onExpandedChange={expanded=it}){OutlinedTextField(kind(txType),{},readOnly=true,label={Text("نوع تراکنش")},modifier=Modifier.menuAnchor().fillMaxWidth());ExposedDropdownMenu(expanded=expanded,onDismissRequest={expanded=false}){listOf("DEBT_GIVEN","PAYMENT_RECEIVED","INCOME","EXPENSE","SALE","PURCHASE").forEach{DropdownMenuItem(text={Text(kind(it))},onClick={txType=it;expanded=false})}}}
-        OutlinedTextField(amount,{amount=it.filter(Char::isDigit)},label={Text("مبلغ به افغانی")})
-        OutlinedTextField(note,{note=it},label={Text("توضیحات")})
-        if(selected==null&&(txType=="DEBT_GIVEN"||txType=="PAYMENT_RECEIVED"))Text("برای ثبت طلب یا پرداخت، ابتدا از بخش اشخاص وارد حساب شخص شوید.")
-    }},confirmButton={TextButton(enabled=(amount.toLongOrNull()?:0)>0&&(txType!="DEBT_GIVEN"&&txType!="PAYMENT_RECEIVED"||selected!=null),onClick={scope.launch{dao.addTransaction(MoneyTransaction(personId=if(txType=="DEBT_GIVEN"||txType=="PAYMENT_RECEIVED")selected?.id else null,type=txType,amount=amount.toLong(),title=kind(txType),details=note))};amount="";note="";dialog=""}){Text("ثبت")}},dismissButton={TextButton(onClick={dialog=""}){Text("لغو")}})
-    if(dialog=="product")AlertDialog(onDismissRequest={dialog=""},title={Text("کالای جدید")},text={Column{OutlinedTextField(productName,{productName=it},label={Text("نام کالا")});OutlinedTextField(productQty,{productQty=it},label={Text("موجودی")});OutlinedTextField(productBuy,{productBuy=it.filter(Char::isDigit)},label={Text("قیمت خرید")});OutlinedTextField(productSell,{productSell=it.filter(Char::isDigit)},label={Text("قیمت فروش")})}},confirmButton={TextButton(enabled=productName.isNotBlank()&&(productQty.toDoubleOrNull()?:0.0)>=0&&(productBuy.toLongOrNull()?:-1)>=0&&(productSell.toLongOrNull()?:-1)>=0,onClick={scope.launch{dao.addProduct(Product(name=productName.trim(),quantity=productQty.toDouble(),buyPrice=productBuy.toLong(),sellPrice=productSell.toLong()))};productName="";productQty="1";productBuy="";productSell="";dialog=""}){Text("ذخیره")}},dismissButton={TextButton(onClick={dialog=""}){Text("لغو")}})
+    if (dialog == "person") {
+        AlertDialog(
+            onDismissRequest = { dialog = "" },
+            title = { Text("شخص جدید") },
+            text = {
+                Column {
+                    OutlinedTextField(personName, { personName = it }, label = { Text("نام") })
+                    OutlinedTextField(personPhone, { personPhone = it }, label = { Text("شماره تماس") })
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = personName.isNotBlank(),
+                    onClick = {
+                        scope.launch {
+                            dao.addPerson(Person(name = personName.trim(), phone = personPhone.trim()))
+                            personName = ""
+                            personPhone = ""
+                            dialog = ""
+                        }
+                    }
+                ) { Text("ذخیره") }
+            },
+            dismissButton = { TextButton(onClick = { dialog = "" }) { Text("لغو") } }
+        )
+    }
+    if (dialog == "transaction") {
+        AlertDialog(
+            onDismissRequest = { dialog = "" },
+            title = { Text("ثبت تراکنش") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    var expanded by remember { mutableStateOf(false) }
+                    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+                        OutlinedTextField(kind(txType), {}, readOnly = true, label = { Text("نوع تراکنش") }, modifier = Modifier.menuAnchor().fillMaxWidth())
+                        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                            listOf("DEBT_GIVEN", "PAYMENT_RECEIVED", "INCOME", "EXPENSE", "SALE", "PURCHASE").forEach { item ->
+                                DropdownMenuItem(text = { Text(kind(item)) }, onClick = { txType = item; expanded = false })
+                            }
+                        }
+                    }
+                    OutlinedTextField(amount, { amount = it.filter(Char::isDigit) }, label = { Text("مبلغ به افغانی") })
+                    OutlinedTextField(note, { note = it }, label = { Text("توضیحات") })
+                    if (selected == null && (txType == "DEBT_GIVEN" || txType == "PAYMENT_RECEIVED")) {
+                        Text("برای ثبت طلب یا پرداخت، ابتدا از بخش اشخاص وارد حساب شخص شوید.")
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = (amount.toLongOrNull() ?: 0L) > 0L && (txType != "DEBT_GIVEN" && txType != "PAYMENT_RECEIVED" || selected != null),
+                    onClick = {
+                        scope.launch {
+                            dao.addTransaction(
+                                MoneyTransaction(
+                                    personId = if (txType == "DEBT_GIVEN" || txType == "PAYMENT_RECEIVED") selected?.id else null,
+                                    type = txType,
+                                    amount = amount.toLong(),
+                                    title = kind(txType),
+                                    details = note
+                                )
+                            )
+                            amount = ""
+                            note = ""
+                            dialog = ""
+                        }
+                    }
+                ) { Text("ثبت") }
+            },
+            dismissButton = { TextButton(onClick = { dialog = "" }) { Text("لغو") } }
+        )
+    }
+    if (dialog == "product") {
+        AlertDialog(
+            onDismissRequest = { dialog = "" },
+            title = { Text("کالای جدید") },
+            text = {
+                Column {
+                    OutlinedTextField(productName, { productName = it }, label = { Text("نام کالا") })
+                    OutlinedTextField(productQty, { productQty = it }, label = { Text("موجودی") })
+                    OutlinedTextField(productBuy, { productBuy = it.filter(Char::isDigit) }, label = { Text("قیمت خرید") })
+                    OutlinedTextField(productSell, { productSell = it.filter(Char::isDigit) }, label = { Text("قیمت فروش") })
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = productName.isNotBlank() && (productQty.toDoubleOrNull() ?: 0.0) >= 0.0 && (productBuy.toLongOrNull() ?: -1L) >= 0L && (productSell.toLongOrNull() ?: -1L) >= 0L,
+                    onClick = {
+                        scope.launch {
+                            dao.addProduct(Product(name = productName.trim(), quantity = productQty.toDouble(), buyPrice = productBuy.toLong(), sellPrice = productSell.toLong()))
+                            productName = ""
+                            productQty = "1"
+                            productBuy = ""
+                            productSell = ""
+                            dialog = ""
+                        }
+                    }
+                ) { Text("ذخیره") }
+            },
+            dismissButton = { TextButton(onClick = { dialog = "" }) { Text("لغو") } }
+        )
+    }
 }
 
 @Composable
