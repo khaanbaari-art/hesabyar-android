@@ -159,7 +159,7 @@ private fun HesabyarRoot(dao: HesabyarDao) {
                     page=="ledger" -> Column(Modifier.fillMaxSize().padding(pad).padding(16.dp)){
                         Text("دفتر کل تراکنش‌ها",style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
                         OutlinedTextField(search,{search=it},modifier=Modifier.fillMaxWidth(),label={Text("جستجوی تراکنش")})
-                        LazyColumn{items(tx.filter{it.title.contains(search,true)||it.details.contains(search,true)||kind(it.type).contains(search,true)},key={it.id}){t->TxCard(t,people.firstOrNull{p->p.id==t.personId},tx){share(context,t,people.firstOrNull{p->p.id==t.personId})}}}
+                        LazyColumn{items(tx.filter{it.title.contains(search,true)||it.details.contains(search,true)||kind(it.type).contains(search,true)},key={it.id}){t->TxCard(t,people.firstOrNull{p->p.id==t.personId},tx){share(context,t,people.firstOrNull{p->p.id==t.personId},tx)}}}
                     }
                     page=="reports" -> {
                         val rec=balance(tx.filter{it.personId!=null})
